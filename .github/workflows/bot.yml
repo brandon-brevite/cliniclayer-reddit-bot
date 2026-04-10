@@ -1,0 +1,31 @@
+name: ClinicLayer Reddit Bot
+
+on:
+  schedule:
+    - cron: '0 14 * * *'   # 6AM PST (UTC-8) — adjust if in different timezone
+  workflow_dispatch:         # also lets you trigger manually from GitHub UI
+
+jobs:
+  run-bot:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r Bot/requirements.txt
+
+      - name: Run pipeline
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DROPREPLY_API_KEY: ${{ secrets.DROPREPLY_API_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          cd Bot
+          python main.py --pipeline

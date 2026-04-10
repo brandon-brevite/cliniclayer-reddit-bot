@@ -1,0 +1,16 @@
+# Secrets
+Bot/.env
+
+# Database
+Bot/bot.db
+*.db
+
+# Logs
+*.log
+bot-error.log
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store

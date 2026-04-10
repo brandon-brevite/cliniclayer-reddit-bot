@@ -1,0 +1,7 @@
+[build]
+builder = "NIXPACKS"
+
+[deploy]
+startCommand = "python3 main.py --schedule"
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3

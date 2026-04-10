@@ -1,0 +1,22 @@
+{
+  "main": {
+    "id": "main",
+    "type": "split",
+    "children": [
+      {
+        "id": "left",
+        "type": "leaf",
+        "state": {
+          "type": "markdown",
+          "state": { "file": "README.md", "mode": "preview" }
+        }
+      }
+    ]
+  },
+  "left": {
+    "id": "left-ribbon",
+    "type": "ribbon",
+    "children": []
+  },
+  "active": "left"
+}

@@ -1,0 +1,115 @@
+product:
+  name: ClinicLayer
+  tagline: "Find the cheapest GLP-1, TRT, and finasteride pricing — all in one place"
+  description: >
+    ClinicLayer aggregates and compares prices for GLP-1 medications (semaglutide,
+    tirzepatide), testosterone replacement therapy (TRT), and finasteride across
+    online clinics and compounding pharmacies. Helps patients find the most affordable
+    option without spending hours researching.
+  strengths:
+    - "Compares prices across all major online GLP-1 providers in one place"
+    - "Shows compounded vs. brand-name pricing side by side"
+    - "Updated regularly so prices are current"
+    - "Covers semaglutide, tirzepatide, testosterone, and finasteride"
+    - "Free to use — no account needed"
+    # Add real differentiators here as you learn them
+
+reddit:
+  subreddits:
+    # GLP-1 / Weight loss
+    - Semaglutide
+    - Ozempic
+    - WegovyWeightLoss
+    - Mounjaro
+    - tirzepatide
+    - liraglutide
+    - loseit
+    - obesity
+    # TRT
+    - Testosterone
+    - trt
+    - malehealth
+    # Hair loss / Finasteride
+    - Finasteride
+    - tressless
+    - malepatternbaldness
+    # General health cost
+    - povertyfinance
+    - personalfinance
+
+  keywords:
+    # GLP-1 — explicit pricing/clinic asks only
+    - "cheapest semaglutide"
+    - "semaglutide price"
+    - "compounded semaglutide cost"
+    - "cheapest tirzepatide"
+    - "which clinic semaglutide"
+    - "Henry Meds vs"
+    - "Mochi vs"
+    - "Hims vs Ro"
+    - "GLP-1 clinic comparison"
+    - "semaglutide without insurance cost"
+    - "cheapest Ozempic alternative"
+    # TRT — explicit pricing/clinic asks only
+    - "cheapest TRT clinic"
+    - "TRT cost per month"
+    - "compounded testosterone cost"
+    - "Defy Medical vs"
+    - "Maximus TRT vs"
+    - "Fountain TRT vs"
+    - "TRT clinic comparison"
+    - "TRT without insurance cost"
+    # Finasteride — explicit pricing/clinic asks only
+    - "cheapest finasteride"
+    - "Hims vs Keeps"
+    - "finasteride price per month"
+    - "where to get finasteride cheap"
+    - "finasteride clinic comparison"
+
+  subreddit_personas:
+    Semaglutide: glp1_patient
+    Ozempic: glp1_patient
+    WegovyWeightLoss: glp1_patient
+    Mounjaro: glp1_patient
+    tirzepatide: glp1_patient
+    liraglutide: glp1_patient
+    loseit: glp1_patient
+    obesity: glp1_patient
+    povertyfinance: glp1_patient
+    personalfinance: glp1_patient
+    Testosterone: trt_patient
+    trt: trt_patient
+    malehealth: trt_patient
+    Finasteride: hair_loss_patient
+    tressless: hair_loss_patient
+    malepatternbaldness: hair_loss_patient
+
+  max_post_age_hours: 24
+
+scoring:
+  min_score_to_draft: 7
+
+schedule:
+  scan_times:
+    - "08:00"                   # Once per day, covers past 24h
+  publisher_interval_minutes: 30
+
+safety:
+  max_comments_per_day: 1
+  min_minutes_between_posts: 45
+  quiet_hours_start: "00:00"
+  quiet_hours_end: "06:30"
+  auto_approve: true          # skip manual review; post best draft automatically
+
+x:
+  # Twitter/X API v2 — read-only search (bearer token only)
+  # Uses the same keywords list from reddit.keywords above
+  enabled: false   # requires X Basic plan ($100/mo) — enable when ready
+  max_results_per_keyword: 10
+  exclude_terms:
+    - "selling"      # filter out spam/sales tweets
+    - "buy now"
+
+web:
+  host: "127.0.0.1"
+  port: 5001

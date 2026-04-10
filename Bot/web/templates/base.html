@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-gray-950">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}ClinicLayer Bot{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+    .score-high  { background: #16a34a22; color: #4ade80; border: 1px solid #16a34a44; }
+    .score-mid   { background: #ca8a0422; color: #facc15; border: 1px solid #ca8a0444; }
+    .score-low   { background: #dc262622; color: #f87171; border: 1px solid #dc262644; }
+    .draft-area  { font-family: inherit; line-height: 1.6; resize: vertical; min-height: 120px; }
+    .btn-approve { background: #16a34a; }
+    .btn-approve:hover { background: #15803d; }
+    .btn-reject  { background: #991b1b; }
+    .btn-reject:hover  { background: #7f1d1d; }
+    .toast {
+      position: fixed; bottom: 1.5rem; right: 1.5rem;
+      padding: 0.75rem 1.25rem; border-radius: 0.5rem;
+      font-size: 0.875rem; font-weight: 500; z-index: 9999;
+      opacity: 0; transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+    .toast-ok  { background: #16a34a; color: white; }
+    .toast-err { background: #dc2626; color: white; }
+  </style>
+</head>
+<body class="min-h-full text-gray-100">
+
+<!-- Navbar -->
+<nav class="border-b border-gray-800 bg-gray-900 sticky top-0 z-50">
+  <div class="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between">
+    <span class="font-bold text-white tracking-tight">ClinicLayer <span class="text-gray-500 font-normal">/ reddit bot</span></span>
+    <div class="flex items-center gap-6 text-sm">
+      <a href="/queue"   class="{% if request.path == '/queue' or request.path == '/' %}text-white font-medium{% else %}text-gray-400 hover:text-gray-200{% endif %}">Queue</a>
+      <a href="/history" class="{% if request.path == '/history' %}text-white font-medium{% else %}text-gray-400 hover:text-gray-200{% endif %}">History</a>
+    </div>
+    <div class="flex items-center gap-3 text-xs text-gray-500">
+      <span>Today: <strong class="text-gray-200">{{ today_count }}/{{ stats.get('posted', 0) + today_count if false else today_count }}</strong></span>
+      <span class="text-gray-700">|</span>
+      <span>Pending: <strong class="text-yellow-400">{{ stats.get('pending_review', 0) }}</strong></span>
+    </div>
+  </div>
+</nav>
+
+<!-- Toast -->
+<div id="toast" class="toast"></div>
+
+<!-- Main -->
+<main class="max-w-5xl mx-auto px-4 py-8">
+  {% block content %}{% endblock %}
+</main>
+
+<script>
+function toast(msg, ok=true) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show ' + (ok ? 'toast-ok' : 'toast-err');
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+async function apiPost(url, body={}) {
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  return r.json();
+}
+</script>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

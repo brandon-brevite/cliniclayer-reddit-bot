@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Review Queue — ClinicLayer Bot{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <div>
+    <h1 class="text-xl font-semibold text-white">Review Queue</h1>
+    <p class="text-sm text-gray-500 mt-0.5">Approve or reject AI-drafted comments before posting.</p>
+  </div>
+  <button onclick="runPipeline()" id="run-btn"
+    class="text-sm px-4 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 transition-colors">
+    Run pipeline now
+  </button>
+</div>
+
+{% if candidates %}
+  <div class="space-y-5" id="queue-list">
+  {% for c in candidates %}
+  <div class="bg-gray-900 border border-gray-800 rounded-xl p-5" id="card-{{ c.id }}">
+
+    <!-- Header row -->
+    <div class="flex items-start justify-between gap-3 mb-3">
+      <div class="flex items-center gap-2 flex-wrap">
+        {% if c.platform == 'x' %}
+        <span class="text-xs font-mono px-2 py-0.5 rounded-full bg-black text-white border border-gray-700">𝕏 @{{ c.author }}</span>
+        {% else %}
+        <span class="text-xs font-mono px-2 py-0.5 rounded-full bg-orange-950 text-orange-400 border border-orange-900">r/{{ c.subreddit }}</span>
+        {% endif %}
+        <span class="text-xs px-2 py-0.5 rounded-full font-semibold
+          {% if c.relevance_score >= 8 %}score-high
+          {% elif c.relevance_score >= 6 %}score-mid
+          {% else %}score-low{% endif %}">
+          {{ c.relevance_score }}/10
+        </span>
+        <span class="text-xs text-gray-600">{{ c.time_ago }}</span>
+        {% if c.persona %}
+        <span class="text-xs px-2 py-0.5 rounded-full bg-indigo-950 text-indigo-400 border border-indigo-900">{{ c.persona }}</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Post title -->
+    <a href="{{ c.url }}" target="_blank" rel="noopener"
+       class="block text-sm font-medium text-blue-400 hover:text-blue-300 mb-1 leading-snug">
+      {{ c.title }}
+      <svg class="inline w-3 h-3 ml-0.5 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+      </svg>
+    </a>
+
+    <!-- Body excerpt (collapsible) -->
+    {% if c.body_excerpt %}
+    <details class="mb-3">
+      <summary class="text-xs text-gray-600 cursor-pointer hover:text-gray-400 select-none">Show post body</summary>
+      <p class="mt-2 text-xs text-gray-500 leading-relaxed bg-gray-950 rounded p-3 border border-gray-800">{{ c.body_excerpt }}{% if c.body|length > 200 %}…{% endif %}</p>
+    </details>
+    {% endif %}
+
+    <!-- Relevance reason -->
+    {% if c.relevance_reason %}
+    <p class="text-xs text-gray-600 italic mb-3">Scored: {{ c.relevance_reason }}</p>
+    {% endif %}
+
+    <!-- Draft textarea -->
+    <textarea
+      id="draft-{{ c.id }}"
+      class="draft-area w-full bg-gray-950 border border-gray-700 rounded-lg px-3 py-2.5 text-sm text-gray-200 focus:outline-none focus:border-gray-500"
+    >{{ c.draft_comment }}</textarea>
+
+    <!-- Action buttons -->
+    <div class="flex gap-3 mt-3">
+      <button onclick="approve({{ c.id }})"
+        class="btn-approve flex-1 text-sm font-medium py-2 rounded-lg text-white transition-colors">
+        ✓ Approve
+      </button>
+      <button onclick="rejectCard({{ c.id }})"
+        class="btn-reject px-5 text-sm font-medium py-2 rounded-lg text-white transition-colors">
+        ✗ Reject
+      </button>
+    </div>
+
+  </div>
+  {% endfor %}
+  </div>
+
+{% else %}
+  <div class="text-center py-24 text-gray-600">
+    <div class="text-4xl mb-4">✓</div>
+    <p class="text-lg font-medium text-gray-400">No drafts pending review.</p>
+    <p class="text-sm mt-1">Next scheduled scan: <strong class="text-gray-300">8:00 AM</strong></p>
+    <button onclick="runPipeline()" class="mt-6 text-sm px-5 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-200 transition-colors">
+      Run pipeline now
+    </button>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function approve(id) {
+  const comment = document.getElementById('draft-' + id).value.trim();
+  if (!comment) { toast('Comment is empty', false); return; }
+  const btn = document.querySelector(`#card-${id} button`);
+  btn.disabled = true; btn.textContent = 'Posting...';
+  const data = await apiPost('/approve/' + id, { comment });
+  if (data.ok) {
+    document.getElementById('card-' + id).remove();
+    toast('Approved — queued to post ✓');
+  } else {
+    toast('Error: ' + (data.error || 'Unknown'), false);
+    btn.disabled = false; btn.textContent = '✓ Approve';
+  }
+}
+
+async function rejectCard(id) {
+  const data = await apiPost('/reject/' + id);
+  if (data.ok) {
+    document.getElementById('card-' + id).style.opacity = '0.3';
+    document.getElementById('card-' + id).style.pointerEvents = 'none';
+    toast('Rejected');
+    setTimeout(() => document.getElementById('card-' + id)?.remove(), 600);
+  } else {
+    toast('Error rejecting', false);
+  }
+}
+
+async function runPipeline() {
+  const btn = document.getElementById('run-btn');
+  btn.disabled = true; btn.textContent = 'Running...';
+  const data = await apiPost('/run-pipeline');
+  toast(data.ok ? 'Pipeline started in background' : (data.error || 'Error'), data.ok);
+  setTimeout(() => { btn.disabled = false; btn.textContent = 'Run pipeline now'; }, 5000);
+}
+</script>
+{% endblock %}

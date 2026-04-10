@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}History — ClinicLayer Bot{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <h1 class="text-xl font-semibold text-white">Published History</h1>
+  <p class="text-sm text-gray-500 mt-0.5">All posted and failed comments.</p>
+</div>
+
+{% if candidates %}
+<div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+  <table class="w-full text-sm">
+    <thead>
+      <tr class="border-b border-gray-800 text-xs text-gray-500 uppercase tracking-wider">
+        <th class="text-left px-4 py-3 font-medium">Date</th>
+        <th class="text-left px-4 py-3 font-medium">Subreddit</th>
+        <th class="text-left px-4 py-3 font-medium">Post</th>
+        <th class="text-left px-4 py-3 font-medium">Comment</th>
+        <th class="text-left px-4 py-3 font-medium">Score</th>
+        <th class="text-left px-4 py-3 font-medium">Status</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-800">
+    {% for c in candidates %}
+    <tr class="hover:bg-gray-800/50 transition-colors">
+      <td class="px-4 py-3 text-gray-500 whitespace-nowrap text-xs">
+        {{ (c.posted_at or c.created_at or '')[:10] }}
+      </td>
+      <td class="px-4 py-3">
+        <span class="text-xs font-mono px-2 py-0.5 rounded-full bg-gray-800 text-gray-400">r/{{ c.subreddit }}</span>
+      </td>
+      <td class="px-4 py-3 max-w-xs">
+        <a href="{{ c.url }}" target="_blank" rel="noopener"
+           class="text-blue-400 hover:text-blue-300 line-clamp-2 leading-snug">
+          {{ c.title[:80] }}{% if c.title|length > 80 %}…{% endif %}
+        </a>
+        {% if c.platform == 'x' %}
+        <span class="text-xs font-mono px-1.5 py-0.5 rounded bg-black text-white border border-gray-700 ml-1">𝕏</span>
+        {% endif %}
+      </td>
+      <td class="px-4 py-3 max-w-sm">
+        <details>
+          <summary class="cursor-pointer text-gray-400 hover:text-gray-200 select-none">View comment</summary>
+          <p class="mt-2 text-xs text-gray-400 leading-relaxed bg-gray-950 rounded p-2 border border-gray-800 whitespace-pre-wrap">{{ (c.final_comment or c.draft_comment or '')[:400] }}</p>
+        </details>
+      </td>
+      <td class="px-4 py-3 text-center">
+        <span class="text-xs px-2 py-0.5 rounded-full font-semibold
+          {% if c.relevance_score >= 8 %}score-high
+          {% elif c.relevance_score >= 6 %}score-mid
+          {% else %}score-low{% endif %}">
+          {{ c.relevance_score }}/10
+        </span>
+      </td>
+      <td class="px-4 py-3">
+        {% if c.status == 'posted' %}
+        <span class="text-xs px-2 py-0.5 rounded-full bg-green-950 text-green-400 border border-green-900">posted</span>
+        {% elif c.status == 'failed' %}
+        <span class="text-xs px-2 py-0.5 rounded-full bg-red-950 text-red-400 border border-red-900">failed</span>
+        {% else %}
+        <span class="text-xs text-gray-600">{{ c.status }}</span>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% else %}
+<div class="text-center py-24 text-gray-600">
+  <div class="text-4xl mb-4">📭</div>
+  <p class="text-lg font-medium text-gray-400">No posts yet.</p>
+  <p class="text-sm mt-1">Approved comments will appear here after posting.</p>
+</div>
+{% endif %}
+{% endblock %}
