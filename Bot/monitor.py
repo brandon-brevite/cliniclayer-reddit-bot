@@ -84,6 +84,9 @@ def fetch_candidates(config, db_path="bot.db"):
     # Lowercase keywords for local filtering
     keywords_lower = [k.lower() for k in keywords]
 
+    # Direct subs skip keyword filter (all text posts are topically relevant)
+    direct_subs = set(s.lower() for s in config["reddit"].get("direct_subreddits", []))
+
     # One request per subreddit — fetch /new.rss and filter locally
     for subreddit in subreddits:
         url = f"https://www.reddit.com/r/{subreddit}/new.rss?limit=50"
@@ -119,11 +122,12 @@ def fetch_candidates(config, db_path="bot.db"):
                     mark_seen(key, db_path)
                     continue
 
-                # Filter by keyword match in title or body
-                combined = (post["title"] + " " + post["body"]).lower()
-                if not any(kw in combined for kw in keywords_lower):
-                    mark_seen(key, db_path)
-                    continue
+                # For adjacent subs, filter by keyword; direct subs take all text posts
+                if subreddit.lower() not in direct_subs:
+                    combined = (post["title"] + " " + post["body"]).lower()
+                    if not any(kw in combined for kw in keywords_lower):
+                        mark_seen(key, db_path)
+                        continue
 
                 insert_candidate_raw({
                     "post_id": key,

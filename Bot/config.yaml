@@ -36,34 +36,54 @@ reddit:
     - keto
     - 1200isplenty
 
+  # Keywords used to filter posts from general/adjacent subreddits (AskMen, povertyfinance, etc.)
+  # Direct subreddits (semaglutide, Ozempic, Testosterone, tressless, etc.) skip this filter.
   keywords:
-    # GLP-1 — explicit pricing/clinic asks only
-    - "cheapest semaglutide"
-    - "semaglutide price"
-    - "compounded semaglutide cost"
-    - "cheapest tirzepatide"
-    - "which clinic semaglutide"
-    - "Henry Meds vs"
-    - "Mochi vs"
-    - "Hims vs Ro"
-    - "GLP-1 clinic comparison"
-    - "semaglutide without insurance cost"
-    - "cheapest Ozempic alternative"
-    # TRT — explicit pricing/clinic asks only
-    - "cheapest TRT clinic"
-    - "TRT cost per month"
-    - "compounded testosterone cost"
-    - "Defy Medical vs"
-    - "Maximus TRT vs"
-    - "Fountain TRT vs"
-    - "TRT clinic comparison"
-    - "TRT without insurance cost"
-    # Finasteride — explicit pricing/clinic asks only
-    - "cheapest finasteride"
-    - "Hims vs Keeps"
-    - "finasteride price per month"
-    - "where to get finasteride cheap"
-    - "finasteride clinic comparison"
+    # Cost/comparison triggers — broad enough to catch real questions
+    - "price"
+    - "cost"
+    - "cheap"
+    - "afford"
+    - "expensive"
+    - "insurance"
+    - "clinic"
+    - "compare"
+    - "switch"
+    - "monthly"
+    - "per month"
+    - "semaglutide"
+    - "tirzepatide"
+    - "ozempic"
+    - "wegovy"
+    - "mounjaro"
+    - "zepbound"
+    - "glp-1"
+    - "glp1"
+    - "trt"
+    - "testosterone"
+    - "finasteride"
+    - "propecia"
+    - "Henry Meds"
+    - "Hims"
+    - "Ro "
+    - "Mochi"
+    - "Maximus"
+    - "Defy Medical"
+    - "Keeps"
+
+  # Direct subreddits — take all text posts (keyword filter skipped)
+  direct_subreddits:
+    - semaglutide
+    - Ozempic
+    - WegovyWeightLoss
+    - Mounjaro
+    - Zepbound
+    - GLP1
+    - PCOS
+    - diabetes
+    - Testosterone
+    - tressless
+    - hairloss
 
   subreddit_personas:
     semaglutide: glp1_patient
