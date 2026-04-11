@@ -36,21 +36,11 @@ reddit:
     - keto
     - 1200isplenty
 
-  # Keywords used to filter posts from general/adjacent subreddits (AskMen, povertyfinance, etc.)
-  # Direct subreddits (semaglutide, Ozempic, Testosterone, tressless, etc.) skip this filter.
+  # Keywords used to filter posts from adjacent subreddits (AskMen, povertyfinance, keto, etc.)
+  # A post must mention at least one of these to be picked up.
+  # Direct subreddits (semaglutide, Ozempic, Testosterone, tressless, etc.) skip this filter entirely.
   keywords:
-    # Cost/comparison triggers — broad enough to catch real questions
-    - "price"
-    - "cost"
-    - "cheap"
-    - "afford"
-    - "expensive"
-    - "insurance"
-    - "clinic"
-    - "compare"
-    - "switch"
-    - "monthly"
-    - "per month"
+    # Must mention a specific medication, treatment, or clinic by name
     - "semaglutide"
     - "tirzepatide"
     - "ozempic"
@@ -60,16 +50,23 @@ reddit:
     - "glp-1"
     - "glp1"
     - "trt"
-    - "testosterone"
+    - "testosterone replacement"
     - "finasteride"
     - "propecia"
+    - "dutasteride"
+    - "minoxidil"
     - "Henry Meds"
     - "Hims"
     - "Ro "
-    - "Mochi"
+    - "Mochi health"
     - "Maximus"
     - "Defy Medical"
     - "Keeps"
+    - "compounded semaglutide"
+    - "compounded tirzepatide"
+    - "weight loss medication"
+    - "weight loss drug"
+    - "hair loss treatment"
 
   # Direct subreddits — take all text posts (keyword filter skipped)
   direct_subreddits:
@@ -79,8 +76,6 @@ reddit:
     - Mounjaro
     - Zepbound
     - GLP1
-    - PCOS
-    - diabetes
     - Testosterone
     - tressless
     - hairloss
