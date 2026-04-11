@@ -16,26 +16,25 @@ product:
 
 reddit:
   subreddits:
-    # GLP-1 / Weight loss
-    - Semaglutide
+    # GLP-1 / Weight loss — permissive, no karma/age gates
+    - semaglutide
     - Ozempic
     - WegovyWeightLoss
     - Mounjaro
-    - tirzepatide
-    - liraglutide
-    - loseit
-    - obesity
+    - Zepbound
+    - GLP1
+    - PCOS
+    - diabetes
     # TRT
     - Testosterone
-    - trt
-    - malehealth
     # Hair loss / Finasteride
-    - Finasteride
     - tressless
-    - malepatternbaldness
-    # General health cost
+    - hairloss
+    # Adjacent — large audiences, permissive comments
+    - AskMen
     - povertyfinance
-    - personalfinance
+    - keto
+    - 1200isplenty
 
   keywords:
     # GLP-1 — explicit pricing/clinic asks only
@@ -67,22 +66,21 @@ reddit:
     - "finasteride clinic comparison"
 
   subreddit_personas:
-    Semaglutide: glp1_patient
+    semaglutide: glp1_patient
     Ozempic: glp1_patient
     WegovyWeightLoss: glp1_patient
     Mounjaro: glp1_patient
-    tirzepatide: glp1_patient
-    liraglutide: glp1_patient
-    loseit: glp1_patient
-    obesity: glp1_patient
+    Zepbound: glp1_patient
+    GLP1: glp1_patient
+    PCOS: glp1_patient
+    diabetes: glp1_patient
     povertyfinance: glp1_patient
-    personalfinance: glp1_patient
+    keto: glp1_patient
+    1200isplenty: glp1_patient
+    AskMen: glp1_patient
     Testosterone: trt_patient
-    trt: trt_patient
-    malehealth: trt_patient
-    Finasteride: hair_loss_patient
     tressless: hair_loss_patient
-    malepatternbaldness: hair_loss_patient
+    hairloss: hair_loss_patient
 
   max_post_age_hours: 24
 
