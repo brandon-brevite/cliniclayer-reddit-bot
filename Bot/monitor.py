@@ -81,70 +81,71 @@ def fetch_candidates(config, db_path="bot.db"):
     keywords = config["reddit"]["keywords"]
     subreddits = config["reddit"]["subreddits"]
 
-    # Batch keywords into groups of 3 for RSS search (no quotes — Reddit RSS ignores quoted phrases)
-    batch_size = 3
-    keyword_batches = [keywords[i:i+batch_size] for i in range(0, len(keywords), batch_size)]
+    # Lowercase keywords for local filtering
+    keywords_lower = [k.lower() for k in keywords]
 
+    # One request per subreddit — fetch /new.rss and filter locally
     for subreddit in subreddits:
-        for batch in keyword_batches:
-            query = " OR ".join(batch)
-            url = (
-                f"https://www.reddit.com/r/{subreddit}/search.rss"
-                f"?q={requests.utils.quote(query)}&sort=new&t=week&restrict_sr=1"
-            )
-            try:
+        url = f"https://www.reddit.com/r/{subreddit}/new.rss?limit=50"
+        try:
+            response = requests.get(url, headers=HEADERS, timeout=15)
+
+            if response.status_code == 429:
+                print(f"[monitor] Rate limited on r/{subreddit}, waiting 30s...")
+                time.sleep(30)
                 response = requests.get(url, headers=HEADERS, timeout=15)
 
-                if response.status_code == 429:
-                    print(f"[monitor] Rate limited on r/{subreddit}, waiting 10s...")
-                    time.sleep(10)
-                    response = requests.get(url, headers=HEADERS, timeout=15)
+            if response.status_code != 200:
+                print(f"[monitor] {response.status_code} skipping r/{subreddit}")
+                time.sleep(3)
+                continue
 
-                if response.status_code != 200:
-                    print(f"[monitor] {response.status_code} skipping r/{subreddit}")
-                    time.sleep(2)
+            posts = _parse_rss(response.text)
+
+            for post in posts:
+                reddit_id = post["reddit_id"]
+                key = f"reddit_{reddit_id}"
+
+                if key in seen_this_run or is_seen(key, db_path):
                     continue
 
-                posts = _parse_rss(response.text)
-
-                for post in posts:
-                    reddit_id = post["reddit_id"]
-                    key = f"reddit_{reddit_id}"
-
-                    if key in seen_this_run or is_seen(key, db_path):
-                        continue
-
-                    post_time = datetime.fromtimestamp(post["created_utc"], tz=timezone.utc)
-                    if post["created_utc"] == 0 or post_time < cutoff:
-                        mark_seen(key, db_path)
-                        continue
-
-                    # Skip link-only posts (no body content)
-                    if len(post["body"]) < 20:
-                        mark_seen(key, db_path)
-                        continue
-
-                    insert_candidate_raw({
-                        "post_id": key,
-                        "platform": "reddit",
-                        "subreddit": post["subreddit"] or subreddit,
-                        "title": post["title"],
-                        "body": post["body"],
-                        "url": post["url"],
-                        "author": post["author"],
-                        "created_utc": post["created_utc"],
-                    }, db_path)
-
+                post_time = datetime.fromtimestamp(post["created_utc"], tz=timezone.utc)
+                if post["created_utc"] == 0 or post_time < cutoff:
                     mark_seen(key, db_path)
-                    seen_this_run.add(key)
-                    new_candidates.append(key)
+                    continue
 
-                time.sleep(2)
+                # Skip link-only posts (no body content)
+                if len(post["body"]) < 20:
+                    mark_seen(key, db_path)
+                    continue
 
-            except Exception as e:
-                print(f"[monitor] Error — r/{subreddit}: {e}")
-                time.sleep(2)
-                continue
+                # Filter by keyword match in title or body
+                combined = (post["title"] + " " + post["body"]).lower()
+                if not any(kw in combined for kw in keywords_lower):
+                    mark_seen(key, db_path)
+                    continue
+
+                insert_candidate_raw({
+                    "post_id": key,
+                    "platform": "reddit",
+                    "subreddit": post["subreddit"] or subreddit,
+                    "title": post["title"],
+                    "body": post["body"],
+                    "url": post["url"],
+                    "author": post["author"],
+                    "created_utc": post["created_utc"],
+                }, db_path)
+
+                mark_seen(key, db_path)
+                seen_this_run.add(key)
+                new_candidates.append(key)
+
+            time.sleep(3)
+
+        except Exception as e:
+            print(f"[monitor] Error — r/{subreddit}: {e}")
+            time.sleep(3)
+            continue
 
     print(f"[monitor] Found {len(new_candidates)} new candidates")
     return new_candidates
