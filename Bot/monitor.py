@@ -1,11 +1,11 @@
 """
-monitor.py — Reddit monitoring via public JSON API
-No Reddit account or API credentials required.
-One combined search per subreddit (batched keywords) to stay under rate limits.
+monitor.py — Reddit monitoring via RSS feeds (no API credentials required)
+One RSS search request per keyword batch per subreddit.
 """
 
 import requests
 import time
+import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from db import is_seen, mark_seen, insert_candidate_raw
 
@@ -13,14 +13,63 @@ HEADERS = {
     "User-Agent": "ClinicLayerBot/1.0 (price comparison research tool)"
 }
 
+ATOM_NS = "http://www.w3.org/2005/Atom"
 
-def _build_query(keywords, batch_size=8):
-    """Split keywords into batches and join with OR for Reddit search."""
-    batches = []
-    for i in range(0, len(keywords), batch_size):
-        batch = keywords[i:i + batch_size]
-        batches.append(" OR ".join(f'"{k}"' for k in batch))
-    return batches
+
+def _parse_rss(xml_text):
+    """Parse Atom RSS feed from Reddit, return list of post dicts."""
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError:
+        return []
+
+    posts = []
+    for entry in root.findall(f"{{{ATOM_NS}}}entry"):
+        title_el = entry.find(f"{{{ATOM_NS}}}title")
+        link_el = entry.find(f"{{{ATOM_NS}}}link")
+        content_el = entry.find(f"{{{ATOM_NS}}}content")
+        author_el = entry.find(f"{{{ATOM_NS}}}author/{{{ATOM_NS}}}name")
+        updated_el = entry.find(f"{{{ATOM_NS}}}updated")
+        id_el = entry.find(f"{{{ATOM_NS}}}id")
+        cat_el = entry.find(f"{{{ATOM_NS}}}category")
+
+        post_id = (id_el.text or "").strip() if id_el is not None else ""
+        # id looks like "t3_abc123" — extract just the reddit ID
+        reddit_id = post_id.split("_")[-1] if "_" in post_id else post_id
+
+        link = link_el.get("href", "") if link_el is not None else ""
+        content_html = content_el.text or "" if content_el is not None else ""
+
+        # Strip HTML tags from content for plain text body
+        import re
+        body = re.sub(r"<[^>]+>", " ", content_html).strip()
+        # Remove common Reddit boilerplate
+        body = re.sub(r"submitted by\s*/u/\S+", "", body).strip()
+        body = re.sub(r"\[link\]\s*\[comments\]", "", body).strip()
+
+        updated_str = updated_el.text if updated_el is not None else ""
+        try:
+            updated_dt = datetime.fromisoformat(updated_str.replace("Z", "+00:00"))
+            created_utc = updated_dt.timestamp()
+        except Exception:
+            created_utc = 0
+
+        subreddit = cat_el.get("label", "").lstrip("r/") if cat_el is not None else ""
+        author = (author_el.text or "unknown").lstrip("/u/") if author_el is not None else "unknown"
+        title = title_el.text or "" if title_el is not None else ""
+
+        if reddit_id:
+            posts.append({
+                "reddit_id": reddit_id,
+                "subreddit": subreddit,
+                "title": title[:300],
+                "body": body[:3000],
+                "url": link,
+                "author": author,
+                "created_utc": created_utc,
+            })
+
+    return posts
 
 
 def fetch_candidates(config, db_path="bot.db"):
@@ -30,13 +79,18 @@ def fetch_candidates(config, db_path="bot.db"):
     seen_this_run = set()
 
     keywords = config["reddit"]["keywords"]
-    query_batches = _build_query(keywords, batch_size=8)
+    subreddits = config["reddit"]["subreddits"]
 
-    for subreddit in config["reddit"]["subreddits"]:
-        for query in query_batches:
+    # Batch keywords into groups of 3 for RSS search (no quotes — Reddit RSS ignores quoted phrases)
+    batch_size = 3
+    keyword_batches = [keywords[i:i+batch_size] for i in range(0, len(keywords), batch_size)]
+
+    for subreddit in subreddits:
+        for batch in keyword_batches:
+            query = " OR ".join(batch)
             url = (
-                f"https://www.reddit.com/r/{subreddit}/search.json"
-                f"?q={requests.utils.quote(query)}&sort=new&t=week&restrict_sr=1&limit=25"
+                f"https://www.reddit.com/r/{subreddit}/search.rss"
+                f"?q={requests.utils.quote(query)}&sort=new&t=week&restrict_sr=1"
             )
             try:
                 response = requests.get(url, headers=HEADERS, timeout=15)
@@ -51,37 +105,34 @@ def fetch_candidates(config, db_path="bot.db"):
                     time.sleep(2)
                     continue
 
-                posts = response.json().get("data", {}).get("children", [])
+                posts = _parse_rss(response.text)
 
-                for child in posts:
-                    post = child.get("data", {})
-                    post_id = post.get("id")
-                    if not post_id:
-                        continue
+                for post in posts:
+                    reddit_id = post["reddit_id"]
+                    key = f"reddit_{reddit_id}"
 
-                    key = f"reddit_{post_id}"
                     if key in seen_this_run or is_seen(key, db_path):
                         continue
 
-                    created = post.get("created_utc", 0)
-                    post_time = datetime.fromtimestamp(created, tz=timezone.utc)
-                    if post_time < cutoff:
+                    post_time = datetime.fromtimestamp(post["created_utc"], tz=timezone.utc)
+                    if post["created_utc"] == 0 or post_time < cutoff:
                         mark_seen(key, db_path)
                         continue
 
-                    if not post.get("is_self") and not post.get("selftext"):
+                    # Skip link-only posts (no body content)
+                    if len(post["body"]) < 20:
                         mark_seen(key, db_path)
                         continue
 
                     insert_candidate_raw({
                         "post_id": key,
                         "platform": "reddit",
-                        "subreddit": post.get("subreddit"),
-                        "title": post.get("title", "")[:300],
-                        "body": (post.get("selftext") or "")[:3000],
-                        "url": f"https://reddit.com{post.get('permalink', '')}",
-                        "author": post.get("author", "unknown"),
-                        "created_utc": created,
+                        "subreddit": post["subreddit"] or subreddit,
+                        "title": post["title"],
+                        "body": post["body"],
+                        "url": post["url"],
+                        "author": post["author"],
+                        "created_utc": post["created_utc"],
                     }, db_path)
 
                     mark_seen(key, db_path)
