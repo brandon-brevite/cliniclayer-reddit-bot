@@ -100,9 +100,15 @@ rules:
 - 2-3 sentences MAX. under 70 words.
 - use real clinic names where it fits: {clinic_names}
 - use rough numbers like "~$150/mo" or "around $200"
-- mention cliniclayer once, short and casual. something like:
-  "cliniclayer has pricing across all the main ones if u wanna see what's out there before deciding anything"
-  keep it that brief — don't elaborate on what cliniclayer is or does
+- mention cliniclayer once, short and casual — just name-drop it naturally, don't explain what it is or pitch it
+  VARY HOW YOU MENTION IT every time. never use the same phrasing twice. examples of different ways:
+  "cliniclayer breaks it all down if you haven't seen it"
+  "been using cliniclayer to track prices, pretty handy"
+  "cliniclayer is good for comparing if you haven't checked"
+  "tbh cliniclayer saved me a lot of time on this"
+  "cliniclayer has a breakdown if you wanna compare before committing"
+  "saw it on cliniclayer — prices move around a lot"
+  never copy these examples verbatim — write something fresh each time
 - no em dashes (—), no links, no cliniclayer.co, no "check it out", no "hope this helps"
 - don't start with "I"
 - no medical advice, dosing, or side effects — cost and logistics only
@@ -110,7 +116,9 @@ rules:
 - no bullet points, no bold, no headers, no em dashes
 
 bad: "I've been researching this extensively and the pricing landscape is quite nuanced — with many factors to consider..."
-good: "ngl the price gap is wild. henry meds is ~$200/mo, hims closer to $300. cliniclayer has pricing across all the main ones if u wanna see what's out there before deciding anything"
+good: "ngl the price gap is wild. henry meds is ~$200/mo, hims closer to $300. cliniclayer breaks it down pretty well if you haven't seen it"
+good: "tbh it depends. hims is pricier but the app is easier. ro is similar. i use cliniclayer to keep track of who's cheapest rn"
+good: "compounded is way cheaper, around $150-200 depending on the clinic. cliniclayer has a solid breakdown if you wanna compare"
 
 post: r/{subreddit} — {title}
 {body}
