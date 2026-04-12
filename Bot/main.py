@@ -56,10 +56,13 @@ def run_pipeline(config, db_path="bot.db"):
     if config.get("safety", {}).get("auto_approve", False):
         drafted = get_candidates_by_status("pending_review", db_path)
         if drafted:
-            # Pick the highest-scoring draft to post (1 per day max)
-            best = sorted(drafted, key=lambda c: c.get("relevance_score") or 0, reverse=True)[0]
-            approve(best["id"], db_path=db_path)
-            print(f"\n[main] Auto-approved best draft (id={best['id']}, score={best.get('relevance_score')}) → posting now")
+            # Approve all drafts sorted by score — publisher will try each in order,
+            # moving to the next if one fails, stopping once daily cap is hit.
+            sorted_drafts = sorted(drafted, key=lambda c: c.get("relevance_score") or 0, reverse=True)
+            for candidate in sorted_drafts:
+                approve(candidate["id"], db_path=db_path)
+                print(f"[main] Auto-approved id={candidate['id']} (score={candidate.get('relevance_score')})")
+            print(f"\n[main] {len(sorted_drafts)} candidates approved → posting now (will retry on failure)")
             publish_approved(config, db_path)
         else:
             print("\n[main] Auto-approve: no new drafts to post today.")

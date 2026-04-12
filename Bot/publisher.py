@@ -99,14 +99,12 @@ def publish_approved(config, db_path="bot.db"):
         if success:
             mark_posted(c["id"], db_path)
             print(f"[publisher] ✓ Posted. Response: {data}")
+            today_count = get_today_post_count(db_path)
+            if today_count >= max_per_day:
+                print(f"[publisher] Daily cap reached ({today_count}/{max_per_day}). Stopping.")
+                break
+            print(f"[publisher] Waiting {min_delay_min} min before next post...")
+            time.sleep(min_delay_min * 60)
         else:
             mark_failed(c["id"], db_path)
-            print(f"[publisher] ✗ Failed: {data}")
-
-        today_count = get_today_post_count(db_path)
-        if today_count >= max_per_day:
-            print(f"[publisher] Daily cap reached ({today_count}/{max_per_day}). Stopping.")
-            break
-
-        print(f"[publisher] Waiting {min_delay_min} min before next post...")
-        time.sleep(min_delay_min * 60)
+            print(f"[publisher] ✗ Failed: {data}. Trying next candidate...")
